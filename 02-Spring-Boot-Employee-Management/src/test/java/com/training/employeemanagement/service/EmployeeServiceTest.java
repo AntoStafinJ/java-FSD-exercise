@@ -4,22 +4,34 @@ import com.training.employeemanagement.dto.EmployeeRequest;
 import com.training.employeemanagement.dto.EmployeeResponse;
 import com.training.employeemanagement.exception.DuplicateEmployeeException;
 import com.training.employeemanagement.exception.ResourceNotFoundException;
+import com.training.employeemanagement.model.Employee;
+import com.training.employeemanagement.repository.EmployeeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
+
+    @Mock
+    private EmployeeRepository employeeRepository;
 
     private EmployeeService service;
 
     @BeforeEach
     void setUp() {
-        service = new EmployeeService();
+        service = new EmployeeService(employeeRepository);
     }
 
     private EmployeeRequest buildRequest(String firstName, String email, String mobile,
@@ -43,37 +55,70 @@ class EmployeeServiceTest {
         return r;
     }
 
+    private Employee buildEntity(String id, String firstName, String email, String mobile,
+                                 String department, Double salary, LocalDate joiningDate) {
+        Employee e = new Employee(
+                firstName, "Kumar", email, mobile,
+                LocalDate.now().minusYears(28), "MALE", department, "Software Developer",
+                salary, joiningDate, "FULL_TIME", 3,
+                List.of("Java", "Spring Boot"), "600119", "Sholinganallur, Chennai, Tamil Nadu"
+        );
+        e.setEmployeeId(id);
+        return e;
+    }
+
     @Test
     void createAndCrudOperationsWork() {
-        EmployeeResponse created = service.createEmployee(
-                buildRequest("Arun", "ARUN@gmail.com", "9876543210", "it", 45000.0, LocalDate.now().plusDays(5)));
+        LocalDate joining = LocalDate.now().plusDays(5);
+        when(employeeRepository.existsByEmailIgnoreCase("arun@gmail.com")).thenReturn(false);
+        when(employeeRepository.existsByMobileNumber("9876543210")).thenReturn(false);
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> {
+            Employee saved = invocation.getArgument(0);
+            if (saved.getEmployeeId() == null) {
+                saved.setEmployeeId("emp-1");
+            }
+            return saved;
+        });
 
-        assertEquals(1, created.employeeId());
+        EmployeeResponse created = service.createEmployee(
+                buildRequest("Arun", "ARUN@gmail.com", "9876543210", "it", 45000.0, joining));
+
+        assertEquals("emp-1", created.employeeId());
         assertEquals("arun@gmail.com", created.email());
         assertEquals("IT", created.department());
         assertEquals("MALE", created.gender());
         assertEquals("FULL_TIME", created.employmentType());
 
+        Employee stored = buildEntity("emp-1", "Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, joining);
+        when(employeeRepository.findAll()).thenReturn(List.of(stored));
+        when(employeeRepository.findById("emp-1")).thenReturn(Optional.of(stored));
+        when(employeeRepository.existsByEmailIgnoreCaseAndEmployeeIdNot("arun@gmail.com", "emp-1")).thenReturn(false);
+        when(employeeRepository.existsByMobileNumberAndEmployeeIdNot("9876543210", "emp-1")).thenReturn(false);
+
         assertEquals(1, service.getAllEmployees().size());
-        assertEquals("Arun", service.getEmployeeById(1).firstName());
+        assertEquals("Arun", service.getEmployeeById("emp-1").firstName());
 
         EmployeeRequest updateReq = buildRequest("Arun Raj", "arun@gmail.com", "9876543210", "hr", 55000.0, LocalDate.now().plusDays(10));
-        EmployeeResponse updated = service.updateEmployee(1, updateReq);
+        EmployeeResponse updated = service.updateEmployee("emp-1", updateReq);
         assertEquals("Arun Raj", updated.firstName());
         assertEquals("HR", updated.department());
         assertEquals(55000.0, updated.salary());
 
-        service.deleteEmployee(1);
-        assertThrows(ResourceNotFoundException.class, () -> service.getEmployeeById(1));
+        service.deleteEmployee("emp-1");
+        verify(employeeRepository).delete(stored);
+
+        when(employeeRepository.findById("missing-id")).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.getEmployeeById("missing-id"));
     }
 
     @Test
     void duplicateEmailOrMobileRejected() {
-        service.createEmployee(buildRequest("Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, LocalDate.now().plusDays(1)));
-
+        when(employeeRepository.existsByEmailIgnoreCase("arun@gmail.com")).thenReturn(true);
         assertThrows(DuplicateEmployeeException.class, () ->
                 service.createEmployee(buildRequest("Priya", "ARUN@GMAIL.COM", "9999999999", "HR", 50000.0, LocalDate.now().plusDays(1))));
 
+        when(employeeRepository.existsByEmailIgnoreCase("priya@gmail.com")).thenReturn(false);
+        when(employeeRepository.existsByMobileNumber("9876543210")).thenReturn(true);
         assertThrows(DuplicateEmployeeException.class, () ->
                 service.createEmployee(buildRequest("Priya", "priya@gmail.com", "9876543210", "HR", 50000.0, LocalDate.now().plusDays(1))));
     }
@@ -104,9 +149,18 @@ class EmployeeServiceTest {
         LocalDate d2 = LocalDate.now().plusDays(15);
         LocalDate d3 = LocalDate.now().plusDays(30);
 
-        service.createEmployee(buildRequest("Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, d1));
-        service.createEmployee(buildRequest("Divya", "divya@gmail.com", "9876543211", "IT", 75000.0, d2));
-        service.createEmployee(buildRequest("Karthik", "karthik@gmail.com", "9876543212", "FINANCE", 60000.0, d3));
+        Employee e1 = buildEntity("emp-1", "Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, d1);
+        Employee e2 = buildEntity("emp-2", "Divya", "divya@gmail.com", "9876543211", "IT", 75000.0, d2);
+        Employee e3 = buildEntity("emp-3", "Karthik", "karthik@gmail.com", "9876543212", "FINANCE", 60000.0, d3);
+
+        when(employeeRepository.findByDepartment("IT")).thenReturn(List.of(e1, e2));
+        when(employeeRepository.findByEmploymentType("FULL_TIME")).thenReturn(List.of(e1, e2, e3));
+        when(employeeRepository.findByFirstNameContainingIgnoreCase("div")).thenReturn(List.of(e2));
+        when(employeeRepository.findAllByOrderBySalaryDesc()).thenReturn(List.of(e2, e3, e1));
+        when(employeeRepository.findBySalaryGreaterThan(50000.0)).thenReturn(List.of(e2, e3));
+        when(employeeRepository.findTopByOrderBySalaryDesc()).thenReturn(Optional.of(e2));
+        when(employeeRepository.findAll()).thenReturn(List.of(e1, e2, e3));
+        when(employeeRepository.findByJoiningDateInclusive(d1, d2)).thenReturn(List.of(e1, e2));
 
         assertEquals(2, service.getByDepartment("IT").size());
         assertEquals(3, service.getByType("FULL_TIME").size());

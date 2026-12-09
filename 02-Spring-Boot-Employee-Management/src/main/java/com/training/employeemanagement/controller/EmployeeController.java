@@ -37,19 +37,19 @@ public class EmployeeController {
 
     @Operation(summary = "Get an employee by ID")
     @GetMapping("/{id}")
-    public ResponseEntity<EmployeeResponse> getById(@PathVariable Integer id) {
+    public ResponseEntity<EmployeeResponse> getById(@PathVariable String id) {
         return ResponseEntity.ok(service.getEmployeeById(id));
     }
 
     @Operation(summary = "Update an existing employee")
     @PutMapping("/{id}")
-    public ResponseEntity<EmployeeResponse> update(@PathVariable Integer id, @Valid @RequestBody EmployeeRequest request) {
+    public ResponseEntity<EmployeeResponse> update(@PathVariable String id, @Valid @RequestBody EmployeeRequest request) {
         return ResponseEntity.ok(service.updateEmployee(id, request));
     }
 
     @Operation(summary = "Delete an employee")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Integer id) {
+    public ResponseEntity<Void> delete(@PathVariable String id) {
         service.deleteEmployee(id);
         return ResponseEntity.noContent().build();
     }

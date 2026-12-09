@@ -1,26 +1,37 @@
 package com.training.employeemanagement.controller;
 
+import com.training.employeemanagement.dto.EmployeeRequest;
+import com.training.employeemanagement.dto.EmployeeResponse;
+import com.training.employeemanagement.exception.DuplicateEmployeeException;
+import com.training.employeemanagement.exception.ResourceNotFoundException;
+import com.training.employeemanagement.service.EmployeeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@WebMvcTest(EmployeeController.class)
 class EmployeeControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private EmployeeService service;
 
     private String employeeJson(String firstName, String email, String mobile,
                                 String department, double salary, LocalDate joiningDate) {
@@ -53,29 +64,60 @@ class EmployeeControllerTest {
         );
     }
 
+    private EmployeeResponse buildResponse(String id, String firstName, String email, String mobile,
+                                           String department, Double salary, LocalDate joiningDate) {
+        return new EmployeeResponse(
+                id, firstName, "Kumar", email, mobile,
+                LocalDate.now().minusYears(28), "MALE", department, "Software Developer",
+                salary, joiningDate, "FULL_TIME", 3,
+                List.of("Java", "Spring Boot", "MongoDB"), "600119", "Sholinganallur, Chennai, Tamil Nadu"
+        );
+    }
+
     @Test
     void fullCrudAndQueryEndpointsWork() throws Exception {
         LocalDate j1 = LocalDate.now().plusDays(10);
         LocalDate j2 = LocalDate.now().plusDays(20);
 
+        EmployeeResponse e1 = buildResponse("emp-1", "Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, j1);
+        EmployeeResponse e2 = buildResponse("emp-2", "Divya", "divya@gmail.com", "9876543211", "HR", 65000.0, j2);
+        EmployeeResponse e1Updated = buildResponse("emp-1", "Arun Raj", "arun@gmail.com", "9876543210", "IT", 52000.0, j1);
+
+        when(service.createEmployee(any(EmployeeRequest.class)))
+                .thenReturn(e1)
+                .thenReturn(e2);
+        when(service.getAllEmployees()).thenReturn(List.of(e1, e2));
+        when(service.getEmployeeById("emp-1")).thenReturn(e1);
+        when(service.getByDepartment("IT")).thenReturn(List.of(e1));
+        when(service.getByType("FULL_TIME")).thenReturn(List.of(e1, e2));
+        when(service.searchByFirstName("div")).thenReturn(List.of(e2));
+        when(service.getAllSortedBySalaryDesc()).thenReturn(List.of(e2, e1));
+        when(service.getBySalaryAbove(50000.0)).thenReturn(List.of(e2));
+        when(service.getHighestPaidEmployee()).thenReturn(e2);
+        when(service.getAverageSalaryByDepartment()).thenReturn(Map.of("IT", 45000.0, "HR", 65000.0));
+        when(service.getByJoiningDateBetween(j1, j1)).thenReturn(List.of(e1));
+        when(service.updateEmployee(eq("emp-1"), any(EmployeeRequest.class))).thenReturn(e1Updated);
+        doNothing().when(service).deleteEmployee("emp-1");
+        when(service.getEmployeeById("missing")).thenThrow(new ResourceNotFoundException("Employee not found with ID: missing"));
+
         mockMvc.perform(post("/api/employees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(employeeJson("Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, j1)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.employeeId").value(1))
+                .andExpect(jsonPath("$.employeeId").value("emp-1"))
                 .andExpect(jsonPath("$.firstName").value("Arun"));
 
         mockMvc.perform(post("/api/employees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(employeeJson("Divya", "divya@gmail.com", "9876543211", "HR", 65000.0, j2)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.employeeId").value(2));
+                .andExpect(jsonPath("$.employeeId").value("emp-2"));
 
         mockMvc.perform(get("/api/employees"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)));
 
-        mockMvc.perform(get("/api/employees/1"))
+        mockMvc.perform(get("/api/employees/emp-1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("arun@gmail.com"));
 
@@ -114,16 +156,16 @@ class EmployeeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mockMvc.perform(put("/api/employees/1")
+        mockMvc.perform(put("/api/employees/emp-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(employeeJson("Arun Raj", "arun@gmail.com", "9876543210", "IT", 52000.0, j1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Arun Raj"));
 
-        mockMvc.perform(delete("/api/employees/1"))
+        mockMvc.perform(delete("/api/employees/emp-1"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/employees/1"))
+        mockMvc.perform(get("/api/employees/missing"))
                 .andExpect(status().isNotFound());
     }
 
@@ -131,6 +173,11 @@ class EmployeeControllerTest {
     void duplicateAndValidationErrorsHandledCorrectly() throws Exception {
         LocalDate j1 = LocalDate.now().plusDays(10);
         String valid = employeeJson("Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, j1);
+        EmployeeResponse created = buildResponse("emp-1", "Arun", "arun@gmail.com", "9876543210", "IT", 45000.0, j1);
+
+        when(service.createEmployee(any(EmployeeRequest.class)))
+                .thenReturn(created)
+                .thenThrow(new DuplicateEmployeeException("Email is already registered"));
 
         mockMvc.perform(post("/api/employees")
                         .contentType(MediaType.APPLICATION_JSON)
