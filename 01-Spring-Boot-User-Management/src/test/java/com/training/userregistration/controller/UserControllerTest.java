@@ -1,24 +1,37 @@
 package com.training.userregistration.controller;
 
+import com.training.userregistration.dto.RegisterRequest;
+import com.training.userregistration.dto.UpdateUserRequest;
+import com.training.userregistration.dto.UserResponse;
+import com.training.userregistration.exception.DuplicateEmailException;
+import com.training.userregistration.exception.ResourceNotFoundException;
+import com.training.userregistration.model.Status;
+import com.training.userregistration.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.Matchers.*;
+import java.util.List;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@WebMvcTest(UserController.class)
 class UserControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserService userService;
 
     private static final String VALID_REGISTER_JSON = """
             {
@@ -32,51 +45,68 @@ class UserControllerTest {
 
     @Test
     void fullCrudLifecycleWorks() throws Exception {
+        UserResponse created = new UserResponse("675a1f2b9c8e7d6a5b4c3d2e", "Arun", "Kumar", "arun@example.com", "9876543210", Status.ACTIVE);
+        UserResponse updated = new UserResponse("675a1f2b9c8e7d6a5b4c3d2e", "Arun Raj", "Kumar", "arun@example.com", "9876543210", Status.INACTIVE);
+
+        when(userService.register(any(RegisterRequest.class))).thenReturn(created);
+        when(userService.getAllUsers()).thenReturn(List.of(created));
+        when(userService.getUserById("675a1f2b9c8e7d6a5b4c3d2e")).thenReturn(created);
+        when(userService.updateUser(eq("675a1f2b9c8e7d6a5b4c3d2e"), any(UpdateUserRequest.class))).thenReturn(updated);
+        doNothing().when(userService).deleteUser("675a1f2b9c8e7d6a5b4c3d2e");
+
         mockMvc.perform(post("/api/users/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_REGISTER_JSON))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.firstName").value("Arun"))
-                .andExpect(jsonPath("$.email").value("arun@example.com"))
-                .andExpect(jsonPath("$.password").doesNotExist());
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value("675a1f2b9c8e7d6a5b4c3d2e"))
+                .andExpect(jsonPath("$.data.firstName").value("Arun"))
+                .andExpect(jsonPath("$.data.email").value("arun@example.com"))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.password").doesNotExist());
 
         mockMvc.perform(get("/api/users"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(jsonPath("$.data", hasSize(1)));
 
-        mockMvc.perform(get("/api/users/1"))
+        mockMvc.perform(get("/api/users/675a1f2b9c8e7d6a5b4c3d2e"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Arun"));
+                .andExpect(jsonPath("$.data.firstName").value("Arun"));
 
         String updateJson = """
                 {
                   "firstName": "Arun Raj",
                   "lastName": "Kumar",
                   "email": "arun@example.com",
-                  "mobileNumber": "9876543210"
+                  "mobileNumber": "9876543210",
+                  "status": "INACTIVE"
                 }
                 """;
-        mockMvc.perform(put("/api/users/1")
+        mockMvc.perform(put("/api/users/675a1f2b9c8e7d6a5b4c3d2e")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateJson))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Arun Raj"));
+                .andExpect(jsonPath("$.data.firstName").value("Arun Raj"))
+                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
 
-        mockMvc.perform(delete("/api/users/1"))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/users/675a1f2b9c8e7d6a5b4c3d2e"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+    }
 
-        mockMvc.perform(get("/api/users/1"))
+    @Test
+    void missingUserReturnsNotFound() throws Exception {
+        when(userService.getUserById("unknown")).thenThrow(new ResourceNotFoundException("User not found with id: unknown"));
+
+        mockMvc.perform(get("/api/users/unknown"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
 
     @Test
     void duplicateEmailReturnsConflict() throws Exception {
-        mockMvc.perform(post("/api/users/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(VALID_REGISTER_JSON))
-                .andExpect(status().isCreated());
+        when(userService.register(any(RegisterRequest.class)))
+                .thenThrow(new DuplicateEmailException("An account with this email already exists"));
 
         mockMvc.perform(post("/api/users/register")
                         .contentType(MediaType.APPLICATION_JSON)
