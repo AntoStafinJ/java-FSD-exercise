@@ -1,0 +1,68 @@
+package com.example.approval.controller;
+
+import com.example.approval.dto.common.ApiResponse;
+import com.example.approval.dto.common.PageResponseDto;
+import com.example.approval.dto.user.CreateUserRequestDto;
+import com.example.approval.dto.user.UpdateUserRequestDto;
+import com.example.approval.dto.user.UpdateUserStatusDto;
+import com.example.approval.dto.user.UserResponseDto;
+import com.example.approval.mapper.DtoMapper;
+import com.example.approval.service.UserService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Plain user CRUD. Open to every caller because this project has no login. */
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<UserResponseDto>> create(@Valid @RequestBody CreateUserRequestDto dto) {
+        UserResponseDto created = DtoMapper.user(userService.create(dto));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("User created", created));
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<PageResponseDto<UserResponseDto>>> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.success("Users fetched", userService.list(page, size)));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<UserResponseDto>> get(@PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.success("User fetched", DtoMapper.user(userService.get(id))));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<UserResponseDto>> update(
+            @PathVariable String id,
+            @Valid @RequestBody UpdateUserRequestDto dto) {
+        return ResponseEntity.ok(ApiResponse.success("User updated", DtoMapper.user(userService.update(id, dto))));
+    }
+
+    @PatchMapping("/{id}/active")
+    public ResponseEntity<ApiResponse<UserResponseDto>> updateStatus(
+            @PathVariable String id,
+            @Valid @RequestBody UpdateUserStatusDto dto) {
+        return ResponseEntity.ok(ApiResponse.success("User status updated",
+                DtoMapper.user(userService.updateStatus(id, dto))));
+    }
+}

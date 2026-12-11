@@ -1,0 +1,93 @@
+[
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f001" },
+    "name": "Priya Sharma",
+    "email": "priya.sharma@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "ADMIN",
+    "active": true,
+    "activeRequestCount": 0,
+    "lastLoginAt": { "$date": "2026-11-28T09:00:00Z" },
+    "createdAt": { "$date": "2026-11-01T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-28T09:00:00Z" },
+    "version": 1
+  },
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f002" },
+    "name": "Ravi Kumar",
+    "email": "ravi.kumar@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "REVIEWER",
+    "active": true,
+    "activeRequestCount": 0,
+    "lastLoginAt": { "$date": "2026-11-28T09:15:00Z" },
+    "createdAt": { "$date": "2026-11-02T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-28T09:15:00Z" },
+    "version": 1
+  },
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f003" },
+    "name": "Meena Iyer",
+    "email": "meena.iyer@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "REVIEWER",
+    "active": true,
+    "activeRequestCount": 0,
+    "lastLoginAt": { "$date": "2026-11-28T10:00:00Z" },
+    "createdAt": { "$date": "2026-11-03T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-28T10:00:00Z" },
+    "version": 1
+  },
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f004" },
+    "name": "Asha Nair",
+    "email": "asha@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "USER",
+    "active": true,
+    "activeRequestCount": 2,
+    "lastLoginAt": { "$date": "2026-11-28T10:30:00Z" },
+    "createdAt": { "$date": "2026-11-04T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-28T10:30:00Z" },
+    "version": 2
+  },
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f005" },
+    "name": "Karthik Menon",
+    "email": "karthik.menon@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "USER",
+    "active": true,
+    "activeRequestCount": 2,
+    "lastLoginAt": { "$date": "2026-11-27T14:00:00Z" },
+    "createdAt": { "$date": "2026-11-05T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-27T14:00:00Z" },
+    "version": 1
+  },
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f006" },
+    "name": "Sneha Patel",
+    "email": "sneha.patel@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "USER",
+    "active": false,
+    "activeRequestCount": 0,
+    "lastLoginAt": { "$date": "2026-11-10T11:00:00Z" },
+    "createdAt": { "$date": "2026-11-06T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-20T09:00:00Z" },
+    "version": 2
+  },
+  {
+    "_id": { "$oid": "6744b0a1f1a2b3c4d5e6f007" },
+    "name": "Vikram Rao",
+    "email": "vikram.rao@approvalflow.local",
+    "passwordHash": "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5L3J1Y2Z9nG3K4M5N6P7Q8R9S0T1u",
+    "role": "USER",
+    "active": true,
+    "activeRequestCount": 1,
+    "lastLoginAt": { "$date": "2026-11-28T08:45:00Z" },
+    "createdAt": { "$date": "2026-11-07T08:00:00Z" },
+    "updatedAt": { "$date": "2026-11-28T08:45:00Z" },
+    "version": 1
+  }
+]
