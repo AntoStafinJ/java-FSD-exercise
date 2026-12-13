@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Ride entity with encapsulated state machine (no setStatus).
+ * Ride entity with encapsulated state machine.
  */
 public class Ride {
 
