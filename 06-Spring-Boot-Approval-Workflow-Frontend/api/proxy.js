@@ -1,9 +1,13 @@
 const TARGET = process.env.API_TARGET || 'https://zero5-spring-boot-approval-workflow-jwt.onrender.com';
 
 export default async function handler(req, res) {
-  const url = new URL(req.url, TARGET);
-  const headers = new Headers();
+  const incoming = new URL(req.url, 'http://localhost');
+  const subPath = incoming.searchParams.get('path') || '';
+  incoming.searchParams.delete('path');
+  const qs = incoming.searchParams.toString();
+  const targetUrl = `${TARGET}/api/${subPath}${qs ? `?${qs}` : ''}`;
 
+  const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers)) {
     const lower = key.toLowerCase();
     if (['host', 'origin', 'connection', 'content-length'].includes(lower)) continue;
@@ -25,7 +29,7 @@ export default async function handler(req, res) {
     }
   }
 
-  const upstream = await fetch(url.toString(), {
+  const upstream = await fetch(targetUrl, {
     method: req.method,
     headers,
     body,
