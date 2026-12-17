@@ -1,5 +1,11 @@
 const TARGET = process.env.API_TARGET || 'https://zero5-spring-boot-approval-workflow-jwt.onrender.com';
 
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
+
 export default async function handler(req, res) {
   const incoming = new URL(req.url, 'http://localhost');
   const subPath = incoming.searchParams.get('path') || '';
